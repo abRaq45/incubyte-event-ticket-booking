@@ -1,7 +1,8 @@
 import { describe, test, expect, jest, beforeEach } from "@jest/globals";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import User from "../models/User.js";
-import { registerUser } from "../services/authService.js";
+import { registerUser, loginUser } from "../services/authService.js";
 
 describe("User Registration Service", () => {
 
@@ -71,5 +72,66 @@ describe("User Registration Service", () => {
         });
 
         expect(createMock.mock.calls[0][0].role).toBe("USER");
+    });
+});
+
+describe("User Login Service", () => {
+
+    beforeEach(() => {
+        jest.restoreAllMocks();
+        process.env.JWT_SECRET = "test-secret-for-unit-tests";
+    });
+
+    test("should login successfully and return a JWT token", async () => {
+        const hashedPassword = await bcrypt.hash("password123", 10);
+
+        jest.spyOn(User, "findOne").mockResolvedValue({
+            _id: "test-user-id",
+            name: "Test User",
+            email: "test@example.com",
+            password: hashedPassword,
+            role: "USER"
+        });
+
+        const result = await loginUser({
+            email: "test@example.com",
+            password: "password123"
+        });
+
+        expect(result.token).toBeDefined();
+        expect(result.user.role).toBe("USER");
+        expect(result.user.password).toBeUndefined();
+
+        const decoded = jwt.verify(
+            result.token,
+            process.env.JWT_SECRET
+        );
+
+        expect(decoded.userId).toBe("test-user-id");
+        expect(decoded.role).toBe("USER");
+    });
+
+    test("should reject an unregistered email", async () => {
+        jest.spyOn(User, "findOne").mockResolvedValue(null);
+
+        await expect(loginUser({
+            email: "unknown@example.com",
+            password: "password123"
+        })).rejects.toThrow("Invalid credentials");
+    });
+
+    test("should reject an incorrect password", async () => {
+        const hashedPassword = await bcrypt.hash("password123", 10);
+
+        jest.spyOn(User, "findOne").mockResolvedValue({
+            email: "test@example.com",
+            password: hashedPassword,
+            role: "USER"
+        });
+
+        await expect(loginUser({
+            email: "test@example.com",
+            password: "wrongpassword"
+        })).rejects.toThrow("Invalid credentials");
     });
 });
