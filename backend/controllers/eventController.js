@@ -2,8 +2,10 @@ import {
     createEvent,
     getUpcomingEvents,
     updateEvent,
-    deleteEvent
+    deleteEvent,
+    addSeats
 } from "../services/eventService.js";
+
 
 function handleEventError(error, res) {
 
@@ -15,6 +17,18 @@ function handleEventError(error, res) {
 
     if (error.message === "Event not found") {
         return res.status(404).json({
+            message: error.message
+        });
+    }
+
+    if (error.message === "Invalid seat quantity") {
+        return res.status(400).json({
+            message: error.message
+        });
+    }
+
+    if (error.message === "Seat capacity limit exceeded") {
+        return res.status(409).json({
             message: error.message
         });
     }
@@ -33,6 +47,7 @@ function handleEventError(error, res) {
     });
 }
 
+
 export async function create(req, res) {
 
     try {
@@ -45,9 +60,11 @@ export async function create(req, res) {
         });
 
     } catch (error) {
+
         return handleEventError(error, res);
     }
 }
+
 
 export async function getAll(req, res) {
 
@@ -60,9 +77,11 @@ export async function getAll(req, res) {
         });
 
     } catch (error) {
+
         return handleEventError(error, res);
     }
 }
+
 
 export async function update(req, res) {
 
@@ -79,9 +98,11 @@ export async function update(req, res) {
         });
 
     } catch (error) {
+
         return handleEventError(error, res);
     }
 }
+
 
 export async function remove(req, res) {
 
@@ -94,6 +115,30 @@ export async function remove(req, res) {
         });
 
     } catch (error) {
+
+        return handleEventError(error, res);
+    }
+}
+
+
+export async function increaseSeats(req, res) {
+
+    try {
+
+        const { quantity } = req.body || {};
+
+        const event = await addSeats(
+            req.params.id,
+            quantity
+        );
+
+        return res.status(200).json({
+            message: "Seats added successfully",
+            event
+        });
+
+    } catch (error) {
+
         return handleEventError(error, res);
     }
 }
