@@ -4,6 +4,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Events from "./pages/Events";
 import MyBookings from "./pages/MyBookings";
+import AdminDashboard from "./pages/AdminDashboard";
 
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -72,9 +73,7 @@ function App() {
                     path="/admin"
                     element={
                         <ProtectedRoute adminOnly>
-                            <main className="page-container">
-                                <h1>Admin Dashboard</h1>
-                            </main>
+                            <AdminDashboard />
                         </ProtectedRoute>
                     }
                 />
