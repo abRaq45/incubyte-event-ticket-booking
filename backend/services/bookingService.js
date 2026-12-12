@@ -82,6 +82,7 @@ export async function bookTickets(userId, eventId, quantity) {
     }
 }
 
+
 export async function getUserBookings(userId) {
 
     return await Booking.find({
@@ -91,4 +92,95 @@ export async function getUserBookings(userId) {
         .sort({
             bookingDate: -1
         });
+}
+
+
+export async function cancelBooking(userId, bookingId) {
+
+    const session = await mongoose.startSession();
+
+    try {
+
+        const cancelledBooking = await session.withTransaction(async () => {
+
+            const booking = await Booking.findById(bookingId)
+                .session(session);
+
+            if (!booking) {
+                throw new Error("Booking not found");
+            }
+
+            if (booking.userId.toString() !== userId.toString()) {
+                throw new Error("You cannot cancel this booking");
+            }
+
+            if (booking.status === "CANCELLED") {
+                throw new Error("Booking already cancelled");
+            }
+
+            const event = await Event.findById(booking.eventId)
+                .session(session);
+
+            if (!event) {
+                throw new Error("Event not found");
+            }
+
+            if (new Date(event.dateTime) <= new Date()) {
+                throw new Error(
+                    "Cannot cancel booking after event starts"
+                );
+            }
+
+            const updatedBooking = await Booking.findOneAndUpdate(
+                {
+                    _id: bookingId,
+                    userId,
+                    status: "CONFIRMED"
+                },
+                {
+                    $set: {
+                        status: "CANCELLED"
+                    }
+                },
+                {
+                    new: true,
+                    session
+                }
+            );
+
+            if (!updatedBooking) {
+                throw new Error("Booking already cancelled");
+            }
+
+            const updatedEvent = await Event.findOneAndUpdate(
+                {
+                    _id: booking.eventId,
+                    dateTime: {
+                        $gt: new Date()
+                    }
+                },
+                {
+                    $inc: {
+                        availableSeats: booking.quantity
+                    }
+                },
+                {
+                    new: true,
+                    session
+                }
+            );
+
+            if (!updatedEvent) {
+                throw new Error("Event availability changed");
+            }
+
+            return updatedBooking;
+        });
+
+        return cancelledBooking;
+
+    } finally {
+
+        await session.endSession();
+    }
 }

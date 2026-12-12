@@ -13,7 +13,8 @@ import Booking from "../models/Booking.js";
 
 import {
     bookTickets,
-    getUserBookings
+    getUserBookings,
+    cancelBooking
 } from "../services/bookingService.js";
 
 const userId = new mongoose.Types.ObjectId().toString();
@@ -244,5 +245,212 @@ describe("Booking Service", () => {
         expect(findMock).toHaveBeenCalledWith({
             userId
         });
+    });
+});
+
+
+// Booking cancellation tests
+
+describe("Booking Cancellation", () => {
+
+    let session;
+
+    const bookingId = new mongoose.Types.ObjectId().toString();
+
+    function createBookingData() {
+        return {
+            _id: bookingId,
+            userId,
+            eventId,
+            quantity: 2,
+            totalPrice: 1000,
+            status: "CONFIRMED"
+        };
+    }
+
+    beforeEach(() => {
+
+        session = {
+            withTransaction: jest.fn(async (callback) => {
+                return await callback();
+            }),
+            endSession: jest.fn().mockResolvedValue(undefined)
+        };
+
+        jest.spyOn(mongoose, "startSession")
+            .mockResolvedValue(session);
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test("should cancel a booking and restore available seats", async () => {
+
+        const booking = createBookingData();
+
+        jest.spyOn(Booking, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(booking)
+            });
+
+        jest.spyOn(Event, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(
+                    createEventData()
+                )
+            });
+
+        const cancelMock = jest.spyOn(Booking, "findOneAndUpdate")
+            .mockResolvedValue({
+                ...booking,
+                status: "CANCELLED"
+            });
+
+        const restoreMock = jest.spyOn(Event, "findOneAndUpdate")
+            .mockResolvedValue(createEventData());
+
+        const result = await cancelBooking(userId, bookingId);
+
+        expect(result.status).toBe("CANCELLED");
+
+        expect(cancelMock).toHaveBeenCalledWith(
+            {
+                _id: bookingId,
+                userId,
+                status: "CONFIRMED"
+            },
+            {
+                $set: { status: "CANCELLED" }
+            },
+            expect.objectContaining({ session })
+        );
+
+        expect(restoreMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                _id: eventId,
+                dateTime: { $gt: expect.any(Date) }
+            }),
+            {
+                $inc: { availableSeats: 2 }
+            },
+            expect.objectContaining({ session })
+        );
+
+        expect(session.endSession).toHaveBeenCalled();
+    });
+
+    test("should reject cancellation of a nonexistent booking", async () => {
+
+        jest.spyOn(Booking, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(null)
+            });
+
+        await expect(
+            cancelBooking(userId, bookingId)
+        ).rejects.toThrow("Booking not found");
+    });
+
+    test("should prevent cancellation of another user's booking", async () => {
+
+        jest.spyOn(Booking, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue({
+                    ...createBookingData(),
+                    userId: new mongoose.Types.ObjectId().toString()
+                })
+            });
+
+        await expect(
+            cancelBooking(userId, bookingId)
+        ).rejects.toThrow("You cannot cancel this booking");
+    });
+
+    test("should reject an already cancelled booking", async () => {
+
+        jest.spyOn(Booking, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue({
+                    ...createBookingData(),
+                    status: "CANCELLED"
+                })
+            });
+
+        await expect(
+            cancelBooking(userId, bookingId)
+        ).rejects.toThrow("Booking already cancelled");
+    });
+
+    test("should reject cancellation after the event starts", async () => {
+
+        jest.spyOn(Booking, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(
+                    createBookingData()
+                )
+            });
+
+        jest.spyOn(Event, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue({
+                    ...createEventData(),
+                    dateTime: new Date(Date.now() - 86400000)
+                })
+            });
+
+        await expect(
+            cancelBooking(userId, bookingId)
+        ).rejects.toThrow(
+            "Cannot cancel booking after event starts"
+        );
+    });
+
+    test("should reject cancellation when the event does not exist", async () => {
+
+        jest.spyOn(Booking, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(
+                    createBookingData()
+                )
+            });
+
+        jest.spyOn(Event, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(null)
+            });
+
+        await expect(
+            cancelBooking(userId, bookingId)
+        ).rejects.toThrow("Event not found");
+    });
+
+    test("should prevent concurrent duplicate cancellation", async () => {
+
+        jest.spyOn(Booking, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(
+                    createBookingData()
+                )
+            });
+
+        jest.spyOn(Event, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(
+                    createEventData()
+                )
+            });
+
+        jest.spyOn(Booking, "findOneAndUpdate")
+            .mockResolvedValue(null);
+
+        const restoreMock = jest.spyOn(Event, "findOneAndUpdate");
+
+        await expect(
+            cancelBooking(userId, bookingId)
+        ).rejects.toThrow("Booking already cancelled");
+
+        expect(restoreMock).not.toHaveBeenCalled();
+        expect(session.endSession).toHaveBeenCalled();
     });
 });
