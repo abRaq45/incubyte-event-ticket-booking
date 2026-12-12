@@ -2,6 +2,9 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Events from "./pages/Events";
+import MyBookings from "./pages/MyBookings";
+
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -51,9 +54,7 @@ function App() {
                     path="/events"
                     element={
                         <ProtectedRoute>
-                            <main className="page-container">
-                                <h1>Explore Events</h1>
-                            </main>
+                            <Events />
                         </ProtectedRoute>
                     }
                 />
@@ -62,9 +63,7 @@ function App() {
                     path="/bookings"
                     element={
                         <ProtectedRoute>
-                            <main className="page-container">
-                                <h1>My Bookings</h1>
-                            </main>
+                            <MyBookings />
                         </ProtectedRoute>
                     }
                 />
