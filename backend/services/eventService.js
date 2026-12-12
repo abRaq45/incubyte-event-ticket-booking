@@ -4,6 +4,7 @@ function escapeRegex(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+
 export async function createEvent(eventData) {
 
     const newEvent = new Event(eventData);
@@ -19,6 +20,7 @@ export async function createEvent(eventData) {
     }
 
     try {
+
         return await Event.create(newEvent.toObject());
 
     } catch (error) {
@@ -30,6 +32,7 @@ export async function createEvent(eventData) {
         throw error;
     }
 }
+
 
 export async function getUpcomingEvents(filters = {}) {
 
@@ -68,6 +71,7 @@ export async function getUpcomingEvents(filters = {}) {
     });
 }
 
+
 export async function updateEvent(eventId, eventData) {
 
     const allowedFields = [
@@ -92,7 +96,9 @@ export async function updateEvent(eventId, eventData) {
 
         const event = await Event.findByIdAndUpdate(
             eventId,
-            { $set: updates },
+            {
+                $set: updates
+            },
             {
                 new: true,
                 runValidators: true
@@ -115,12 +121,51 @@ export async function updateEvent(eventId, eventData) {
     }
 }
 
+
 export async function deleteEvent(eventId) {
 
     const event = await Event.findByIdAndDelete(eventId);
 
     if (!event) {
         throw new Error("Event not found");
+    }
+
+    return event;
+}
+
+
+export async function addSeats(eventId, quantity) {
+
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+        throw new Error("Invalid seat quantity");
+    }
+
+    const event = await Event.findOneAndUpdate(
+        {
+            _id: eventId,
+            availableSeats: {
+                $lte: Number.MAX_SAFE_INTEGER - quantity
+            }
+        },
+        {
+            $inc: {
+                availableSeats: quantity
+            }
+        },
+        {
+            new: true
+        }
+    );
+
+    if (!event) {
+
+        const existingEvent = await Event.findById(eventId);
+
+        if (!existingEvent) {
+            throw new Error("Event not found");
+        }
+
+        throw new Error("Seat capacity limit exceeded");
     }
 
     return event;
