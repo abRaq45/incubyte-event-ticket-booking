@@ -1,5 +1,9 @@
 import Event from "../models/Event.js";
 
+function escapeRegex(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export async function createEvent(eventData) {
 
     const newEvent = new Event(eventData);
@@ -27,13 +31,39 @@ export async function createEvent(eventData) {
     }
 }
 
-export async function getUpcomingEvents() {
+export async function getUpcomingEvents(filters = {}) {
 
-    return await Event.find({
+    const query = {
         dateTime: {
             $gt: new Date()
         }
-    }).sort({
+    };
+
+    if (typeof filters.name === "string" && filters.name.trim()) {
+
+        query.name = {
+            $regex: escapeRegex(filters.name.trim()),
+            $options: "i"
+        };
+    }
+
+    if (typeof filters.category === "string" && filters.category.trim()) {
+
+        query.category = {
+            $regex: `^${escapeRegex(filters.category.trim())}$`,
+            $options: "i"
+        };
+    }
+
+    if (typeof filters.venue === "string" && filters.venue.trim()) {
+
+        query.venue = {
+            $regex: escapeRegex(filters.venue.trim()),
+            $options: "i"
+        };
+    }
+
+    return await Event.find(query).sort({
         dateTime: 1
     });
 }

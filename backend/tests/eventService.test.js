@@ -132,3 +132,107 @@ describe("Event Service", () => {
         ).rejects.toThrow("Event not found");
     });
 });
+
+describe("Event Search and Filtering", () => {
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test("should search upcoming events by name", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await getUpcomingEvents({
+            name: "Music"
+        });
+
+        expect(findMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                name: {
+                    $regex: "Music",
+                    $options: "i"
+                }
+            })
+        );
+    });
+
+    test("should filter upcoming events by category", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await getUpcomingEvents({
+            category: "Music"
+        });
+
+        expect(findMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                category: {
+                    $regex: "^Music$",
+                    $options: "i"
+                }
+            })
+        );
+    });
+
+    test("should filter upcoming events by venue", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await getUpcomingEvents({
+            venue: "Pune"
+        });
+
+        expect(findMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                venue: {
+                    $regex: "Pune",
+                    $options: "i"
+                }
+            })
+        );
+    });
+
+    test("should support multiple filters together", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await getUpcomingEvents({
+            name: "Concert",
+            category: "Music",
+            venue: "Pune"
+        });
+
+        expect(findMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                dateTime: {
+                    $gt: expect.any(Date)
+                },
+                name: {
+                    $regex: "Concert",
+                    $options: "i"
+                },
+                category: {
+                    $regex: "^Music$",
+                    $options: "i"
+                },
+                venue: {
+                    $regex: "Pune",
+                    $options: "i"
+                }
+            })
+        );
+    });
+});
