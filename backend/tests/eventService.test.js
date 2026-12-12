@@ -112,6 +112,75 @@ describe("Event Service", () => {
         ).rejects.toThrow("Event not found");
     });
 
+    test("should update an event image URL", async () => {
+
+        const imageUrl = "https://example.com/concert.jpg";
+
+        const updateMock = jest.spyOn(Event, "findByIdAndUpdate")
+            .mockResolvedValue({
+                ...createEventData(),
+                imageUrl
+            });
+
+        const event = await updateEvent(
+            "test-event-id",
+            { imageUrl }
+        );
+
+        expect(updateMock).toHaveBeenCalledWith(
+            "test-event-id",
+            { $set: { imageUrl } },
+            { new: true, runValidators: true }
+        );
+
+        expect(event.imageUrl).toBe(imageUrl);
+    });
+
+    test("should allow removing an event image URL", async () => {
+
+        const updateMock = jest.spyOn(Event, "findByIdAndUpdate")
+            .mockResolvedValue({
+                ...createEventData(),
+                imageUrl: ""
+            });
+
+        await updateEvent(
+            "test-event-id",
+            { imageUrl: "" }
+        );
+
+        expect(updateMock).toHaveBeenCalledWith(
+            "test-event-id",
+            { $set: { imageUrl: "" } },
+            { new: true, runValidators: true }
+        );
+    });
+
+    test("should preserve image when updating other event details", async () => {
+
+        const imageUrl = "https://example.com/concert.jpg";
+
+        const updateMock = jest.spyOn(Event, "findByIdAndUpdate")
+            .mockResolvedValue({
+                ...createEventData(),
+                name: "Updated Concert",
+                imageUrl
+            });
+
+        const event = await updateEvent(
+            "test-event-id",
+            { name: "Updated Concert" }
+        );
+
+        expect(updateMock).toHaveBeenCalledWith(
+            "test-event-id",
+            { $set: { name: "Updated Concert" } },
+            { new: true, runValidators: true }
+        );
+
+        expect(event.imageUrl).toBe(imageUrl);
+    });
+
     test("should delete an existing event", async () => {
 
         const deleteMock = jest.spyOn(Event, "findByIdAndDelete")
