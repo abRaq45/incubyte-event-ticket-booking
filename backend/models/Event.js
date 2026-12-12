@@ -51,6 +51,35 @@ const eventSchema = new mongoose.Schema({
             validator: Number.isSafeInteger,
             message: "Available seats must be a whole number"
         }
+    },
+
+    imageUrl: {
+        type: String,
+        trim: true,
+        default: "",
+        validate: {
+            validator: function (value) {
+
+                if (value === "") {
+                    return true;
+                }
+
+                try {
+
+                    const url = new URL(value);
+
+                    return (
+                        url.protocol === "http:" ||
+                        url.protocol === "https:"
+                    );
+
+                } catch {
+
+                    return false;
+                }
+            },
+            message: "Image URL must be a valid HTTP or HTTPS URL"
+        }
     }
 
 }, {
