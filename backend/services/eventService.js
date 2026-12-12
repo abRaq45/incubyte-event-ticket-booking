@@ -1,6 +1,8 @@
 import Event from "../models/Event.js";
 
+
 function escapeRegex(value) {
+
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
@@ -80,7 +82,8 @@ export async function updateEvent(eventId, eventData) {
         "venue",
         "category",
         "dateTime",
-        "ticketPrice"
+        "ticketPrice",
+        "imageUrl"
     ];
 
     const updates = {};
