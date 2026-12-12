@@ -96,4 +96,47 @@ describe("Event Model", () => {
 
         await expect(event.validate()).rejects.toThrow();
     });
+
+    test("should allow an event with a valid image URL", async () => {
+
+        const imageUrl = "https://example.com/concert.jpg";
+
+        const event = new Event({
+            ...createValidEvent(),
+            imageUrl
+        });
+
+        await expect(event.validate()).resolves.toBeUndefined();
+
+        expect(event.imageUrl).toBe(imageUrl);
+    });
+
+    test("should allow an event without an image URL", async () => {
+
+        const event = new Event(createValidEvent());
+
+        await expect(event.validate()).resolves.toBeUndefined();
+
+        expect(event.imageUrl).toBe("");
+    });
+
+    test("should reject an invalid image URL", async () => {
+
+        const event = new Event({
+            ...createValidEvent(),
+            imageUrl: "invalid-image-url"
+        });
+
+        await expect(event.validate()).rejects.toThrow();
+    });
+
+    test("should reject an unsupported image URL protocol", async () => {
+
+        const event = new Event({
+            ...createValidEvent(),
+            imageUrl: "javascript:alert(1)"
+        });
+
+        await expect(event.validate()).rejects.toThrow();
+    });
 });
