@@ -62,7 +62,13 @@ export async function create(req, res) {
 
     try {
 
-        const { eventId, quantity } = req.body || {};
+        const body = req.body || {};
+
+        const eventId = req.params.id ?? body.eventId;
+
+        const quantity = req.params.id !== undefined
+            ? body.tickets
+            : body.quantity;
 
         if (!mongoose.isObjectIdOrHexString(eventId)) {
             return res.status(400).json({

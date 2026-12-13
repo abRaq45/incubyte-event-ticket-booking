@@ -9,6 +9,10 @@ import {
 } from "../controllers/eventController.js";
 
 import {
+    create as createBooking
+} from "../controllers/bookingController.js";
+
+import {
     authenticate,
     authorizeAdmin
 } from "../middleware/authMiddleware.js";
@@ -19,6 +23,12 @@ const router = express.Router();
 
 router.get(
     "/",
+    authenticate,
+    getAll
+);
+
+router.get(
+    "/search",
     authenticate,
     getAll
 );
@@ -49,6 +59,19 @@ router.patch(
     authenticate,
     authorizeAdmin,
     increaseSeats
+);
+
+router.post(
+    "/:id/add-seats",
+    authenticate,
+    authorizeAdmin,
+    increaseSeats
+);
+
+router.post(
+    "/:id/book",
+    authenticate,
+    createBooking
 );
 
 

@@ -7,6 +7,58 @@ function escapeRegex(value) {
 }
 
 
+function parseDateFilter(value, isEndDate = false) {
+
+    if (typeof value !== "string" || !value.trim()) {
+        throw new Error("Invalid date filter");
+    }
+
+    const input = value.trim();
+
+    const date = new Date(input);
+
+    if (Number.isNaN(date.getTime())) {
+        throw new Error("Invalid date filter");
+    }
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(input)) {
+
+        if (date.toISOString().slice(0, 10) !== input) {
+            throw new Error("Invalid date filter");
+        }
+
+        if (isEndDate) {
+            date.setUTCHours(23, 59, 59, 999);
+        }
+    }
+
+    return date;
+}
+
+
+function parsePriceFilter(value) {
+
+    if (
+        typeof value !== "string" &&
+        typeof value !== "number"
+    ) {
+        throw new Error("Invalid price filter");
+    }
+
+    if (typeof value === "string" && !value.trim()) {
+        throw new Error("Invalid price filter");
+    }
+
+    const price = Number(value);
+
+    if (!Number.isFinite(price) || price < 0) {
+        throw new Error("Invalid price filter");
+    }
+
+    return price;
+}
+
+
 export async function createEvent(eventData) {
 
     const newEvent = new Event(eventData);
@@ -66,6 +118,63 @@ export async function getUpcomingEvents(filters = {}) {
             $regex: escapeRegex(filters.venue.trim()),
             $options: "i"
         };
+    }
+
+    // Date range filtering
+
+    let startDate;
+    let endDate;
+
+    if (filters.startDate !== undefined) {
+
+        startDate = parseDateFilter(filters.startDate);
+
+        query.dateTime.$gte = startDate;
+    }
+
+    if (filters.endDate !== undefined) {
+
+        endDate = parseDateFilter(filters.endDate, true);
+
+        query.dateTime.$lte = endDate;
+    }
+
+    if (startDate && endDate && startDate > endDate) {
+
+        throw new Error("Invalid date range");
+    }
+
+    // Price range filtering
+
+    let minPrice;
+    let maxPrice;
+
+    if (filters.minPrice !== undefined) {
+
+        minPrice = parsePriceFilter(filters.minPrice);
+
+        query.ticketPrice = {
+            ...query.ticketPrice,
+            $gte: minPrice
+        };
+    }
+
+    if (filters.maxPrice !== undefined) {
+
+        maxPrice = parsePriceFilter(filters.maxPrice);
+
+        query.ticketPrice = {
+            ...query.ticketPrice,
+            $lte: maxPrice
+        };
+    }
+
+    if (
+        minPrice !== undefined &&
+        maxPrice !== undefined &&
+        minPrice > maxPrice
+    ) {
+        throw new Error("Invalid price range");
     }
 
     return await Event.find(query).sort({

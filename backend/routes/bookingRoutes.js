@@ -18,7 +18,11 @@ router.post("/", authenticate, create);
 
 router.get("/my", authenticate, getMyBookings);
 
+router.get("/me", authenticate, getMyBookings);
+
 router.patch("/:id/cancel", authenticate, cancel);
+
+router.post("/:id/cancel", authenticate, cancel);
 
 
 export default router;

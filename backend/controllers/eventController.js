@@ -21,7 +21,13 @@ function handleEventError(error, res) {
         });
     }
 
-    if (error.message === "Invalid seat quantity") {
+    if (
+        error.message === "Invalid seat quantity" ||
+        error.message === "Invalid date filter" ||
+        error.message === "Invalid date range" ||
+        error.message === "Invalid price filter" ||
+        error.message === "Invalid price range"
+    ) {
         return res.status(400).json({
             message: error.message
         });
@@ -125,7 +131,11 @@ export async function increaseSeats(req, res) {
 
     try {
 
-        const { quantity } = req.body || {};
+        const body = req.body || {};
+
+        const quantity = req.method === "POST"
+            ? body.seats
+            : body.quantity;
 
         const event = await addSeats(
             req.params.id,
