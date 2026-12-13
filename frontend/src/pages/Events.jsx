@@ -10,10 +10,16 @@ export default function Events() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+    const [filterError, setFilterError] = useState("");
 
     const [name, setName] = useState("");
     const [category, setCategory] = useState("");
     const [venue, setVenue] = useState("");
+
+    const [startDate, setStartDate] = useState("");
+    const [endDate, setEndDate] = useState("");
+    const [minPrice, setMinPrice] = useState("");
+    const [maxPrice, setMaxPrice] = useState("");
 
     const [filters, setFilters] = useState({});
     const [selectedEvent, setSelectedEvent] = useState(null);
@@ -30,7 +36,7 @@ export default function Events() {
 
             try {
 
-                const response = await api.get("/events", {
+                const response = await api.get("/events/search", {
                     params: filters,
                     signal: controller.signal
                 });
@@ -65,13 +71,69 @@ export default function Events() {
     function handleSearch(e) {
 
         e.preventDefault();
-        setSuccess("");
 
-        setFilters({
-            name: name.trim(),
-            category: category.trim(),
-            venue: venue.trim()
-        });
+        setSuccess("");
+        setFilterError("");
+
+        if (startDate && endDate && startDate > endDate) {
+
+            setFilterError(
+                "Start date cannot be after end date."
+            );
+
+            return;
+        }
+
+        if (
+            minPrice !== "" &&
+            maxPrice !== "" &&
+            Number(minPrice) > Number(maxPrice)
+        ) {
+
+            setFilterError(
+                "Minimum price cannot exceed maximum price."
+            );
+
+            return;
+        }
+
+        const nextFilters = {};
+
+        if (name.trim()) {
+            nextFilters.name = name.trim();
+        }
+
+        if (category.trim()) {
+            nextFilters.category = category.trim();
+        }
+
+        if (venue.trim()) {
+            nextFilters.venue = venue.trim();
+        }
+
+        if (startDate) {
+
+            nextFilters.startDate = new Date(
+                `${startDate}T00:00:00`
+            ).toISOString();
+        }
+
+        if (endDate) {
+
+            nextFilters.endDate = new Date(
+                `${endDate}T23:59:59.999`
+            ).toISOString();
+        }
+
+        if (minPrice !== "") {
+            nextFilters.minPrice = minPrice;
+        }
+
+        if (maxPrice !== "") {
+            nextFilters.maxPrice = maxPrice;
+        }
+
+        setFilters(nextFilters);
     }
 
     function clearFilters() {
@@ -79,8 +141,15 @@ export default function Events() {
         setName("");
         setCategory("");
         setVenue("");
+
+        setStartDate("");
+        setEndDate("");
+        setMinPrice("");
+        setMaxPrice("");
+
         setFilters({});
         setSuccess("");
+        setFilterError("");
     }
 
     function handleOpenBooking(event) {
@@ -196,20 +265,98 @@ export default function Events() {
 
                 </div>
 
-                <button
-                    type="submit"
-                    className="search-button"
-                >
-                    Search
-                </button>
+                <div className="filter-field">
 
-                <button
-                    type="button"
-                    className="clear-button"
-                    onClick={clearFilters}
-                >
-                    Reset
-                </button>
+                    <label htmlFor="start-date-filter">
+                        From Date
+                    </label>
+
+                    <input
+                        id="start-date-filter"
+                        type="date"
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                    />
+
+                </div>
+
+                <div className="filter-field">
+
+                    <label htmlFor="end-date-filter">
+                        To Date
+                    </label>
+
+                    <input
+                        id="end-date-filter"
+                        type="date"
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                    />
+
+                </div>
+
+                <div className="filter-field">
+
+                    <label htmlFor="min-price-filter">
+                        Min Price (₹)
+                    </label>
+
+                    <input
+                        id="min-price-filter"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="0"
+                        value={minPrice}
+                        onChange={(e) => setMinPrice(e.target.value)}
+                    />
+
+                </div>
+
+                <div className="filter-field">
+
+                    <label htmlFor="max-price-filter">
+                        Max Price (₹)
+                    </label>
+
+                    <input
+                        id="max-price-filter"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Any price"
+                        value={maxPrice}
+                        onChange={(e) => setMaxPrice(e.target.value)}
+                    />
+
+                </div>
+
+                <div className="filter-actions">
+
+                    <button
+                        type="submit"
+                        className="search-button"
+                    >
+                        Search
+                    </button>
+
+                    <button
+                        type="button"
+                        className="clear-button"
+                        onClick={clearFilters}
+                    >
+                        Reset
+                    </button>
+
+                </div>
+
+                {filterError && (
+
+                    <p className="filter-error" role="alert">
+                        {filterError}
+                    </p>
+
+                )}
 
             </form>
 
