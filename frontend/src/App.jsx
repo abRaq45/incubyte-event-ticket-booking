@@ -9,8 +9,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 
-import { useAuth } from "./context/AuthContext";
-
+import { useAuth } from "./context/useAuth";
 function App() {
 
     const { isAuthenticated, isAdmin } = useAuth();

@@ -3,9 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 
 import ProtectedRoute from "../components/ProtectedRoute";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
-vi.mock("../context/AuthContext", () => ({
+vi.mock("../context/useAuth", () => ({
     useAuth: vi.fn()
 }));
 
@@ -20,7 +20,6 @@ describe("ProtectedRoute Component", () => {
 
         render(
             <MemoryRouter initialEntries={["/events"]}>
-
                 <Routes>
 
                     <Route
@@ -38,7 +37,6 @@ describe("ProtectedRoute Component", () => {
                     />
 
                 </Routes>
-
             </MemoryRouter>
         );
 
