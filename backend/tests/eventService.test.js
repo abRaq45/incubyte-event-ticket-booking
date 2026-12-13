@@ -304,4 +304,171 @@ describe("Event Search and Filtering", () => {
             })
         );
     });
+
+    // Date and price range filtering tests
+
+    test("should filter upcoming events by date range", async () => {
+
+        const startDate = new Date(
+            Date.now() + 86400000
+        );
+
+        const endDate = new Date(
+            Date.now() + 604800000
+        );
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await getUpcomingEvents({
+            startDate: startDate.toISOString(),
+            endDate: endDate.toISOString()
+        });
+
+        expect(findMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                dateTime: {
+                    $gt: expect.any(Date),
+                    $gte: startDate,
+                    $lte: endDate
+                }
+            })
+        );
+    });
+
+    test("should filter events by price range", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await getUpcomingEvents({
+            minPrice: "100",
+            maxPrice: "1000"
+        });
+
+        expect(findMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                ticketPrice: {
+                    $gte: 100,
+                    $lte: 1000
+                }
+            })
+        );
+    });
+
+    test("should support a minimum price of zero", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await getUpcomingEvents({
+            minPrice: "0"
+        });
+
+        expect(findMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                ticketPrice: {
+                    $gte: 0
+                }
+            })
+        );
+    });
+
+    test("should support filtering by maximum price only", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await getUpcomingEvents({
+            maxPrice: "500"
+        });
+
+        expect(findMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                ticketPrice: {
+                    $lte: 500
+                }
+            })
+        );
+    });
+
+    test("should reject invalid date filters", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await expect(
+            getUpcomingEvents({
+                startDate: "invalid-date"
+            })
+        ).rejects.toThrow("Invalid date filter");
+
+        expect(findMock).not.toHaveBeenCalled();
+    });
+
+    test("should reject reversed date ranges", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await expect(
+            getUpcomingEvents({
+                startDate: "2027-02-28",
+                endDate: "2027-01-01"
+            })
+        ).rejects.toThrow("Invalid date range");
+
+        expect(findMock).not.toHaveBeenCalled();
+    });
+
+    test("should reject invalid price filters", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await expect(
+            getUpcomingEvents({
+                minPrice: "-100"
+            })
+        ).rejects.toThrow("Invalid price filter");
+
+        await expect(
+            getUpcomingEvents({
+                maxPrice: "abc"
+            })
+        ).rejects.toThrow("Invalid price filter");
+
+        expect(findMock).not.toHaveBeenCalled();
+    });
+
+    test("should reject reversed price ranges", async () => {
+
+        const findMock = jest.spyOn(Event, "find")
+            .mockReturnValue({
+                sort: jest.fn().mockResolvedValue([])
+            });
+
+        await expect(
+            getUpcomingEvents({
+                minPrice: "1000",
+                maxPrice: "100"
+            })
+        ).rejects.toThrow("Invalid price range");
+
+        expect(findMock).not.toHaveBeenCalled();
+    });
 });
