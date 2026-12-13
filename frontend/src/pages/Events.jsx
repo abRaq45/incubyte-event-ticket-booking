@@ -21,9 +21,21 @@ export default function Events() {
     const [minPrice, setMinPrice] = useState("");
     const [maxPrice, setMaxPrice] = useState("");
 
+    const [showAdvancedFilters, setShowAdvancedFilters] =
+        useState(false);
+
     const [filters, setFilters] = useState({});
     const [selectedEvent, setSelectedEvent] = useState(null);
     const [refreshKey, setRefreshKey] = useState(0);
+
+    const activeFilterCount = [
+        filters.startDate,
+        filters.endDate,
+        filters.minPrice,
+        filters.maxPrice
+    ].filter(value =>
+        value !== undefined && value !== ""
+    ).length;
 
     useEffect(() => {
 
@@ -81,6 +93,24 @@ export default function Events() {
                 "Start date cannot be after end date."
             );
 
+            setShowAdvancedFilters(true);
+            return;
+        }
+
+        const prices = [minPrice, maxPrice];
+
+        if (
+            prices.some(price =>
+                price !== "" &&
+                (
+                    !Number.isFinite(Number(price)) ||
+                    Number(price) < 0
+                )
+            )
+        ) {
+
+            setFilterError("Please enter valid ticket prices.");
+            setShowAdvancedFilters(true);
             return;
         }
 
@@ -94,6 +124,7 @@ export default function Events() {
                 "Minimum price cannot exceed maximum price."
             );
 
+            setShowAdvancedFilters(true);
             return;
         }
 
@@ -112,14 +143,12 @@ export default function Events() {
         }
 
         if (startDate) {
-
             nextFilters.startDate = new Date(
                 `${startDate}T00:00:00`
             ).toISOString();
         }
 
         if (endDate) {
-
             nextFilters.endDate = new Date(
                 `${endDate}T23:59:59.999`
             ).toISOString();
@@ -134,6 +163,7 @@ export default function Events() {
         }
 
         setFilters(nextFilters);
+        setShowAdvancedFilters(false);
     }
 
     function clearFilters() {
@@ -150,6 +180,7 @@ export default function Events() {
         setFilters({});
         setSuccess("");
         setFilterError("");
+        setShowAdvancedFilters(false);
     }
 
     function handleOpenBooking(event) {
@@ -166,7 +197,7 @@ export default function Events() {
             `Booking successful! ${booking.quantity} ticket(s) reserved.`
         );
 
-        setRefreshKey((previous) => previous + 1);
+        setRefreshKey(previous => previous + 1);
 
         window.scrollTo({
             top: 0,
@@ -175,6 +206,7 @@ export default function Events() {
     }
 
     return (
+
         <main className="page-container events-page">
 
             <section className="events-hero">
@@ -217,138 +249,249 @@ export default function Events() {
                 onSubmit={handleSearch}
             >
 
-                <div className="filter-field">
+                <div className="compact-filter-row grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] gap-3 items-center">
 
-                    <label htmlFor="event-search">
-                        Search events
-                    </label>
+                    <div className="compact-search-field">
 
-                    <input
-                        id="event-search"
-                        type="text"
-                        placeholder="Search by event name..."
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                    />
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            aria-hidden="true"
+                        >
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m16 16 4 4" />
+                        </svg>
+
+                        <input
+                            id="event-search"
+                            type="text"
+                            aria-label="Search events"
+                            placeholder="Search events..."
+                            value={name}
+                            onChange={e => setName(e.target.value)}
+                        />
+
+                    </div>
+
+                    <div className="filter-field">
+
+                        <input
+                            id="category-filter"
+                            type="text"
+                            aria-label="Category"
+                            placeholder="Category"
+                            value={category}
+                            onChange={e => setCategory(e.target.value)}
+                        />
+
+                    </div>
+
+                    <div className="filter-field">
+
+                        <input
+                            id="venue-filter"
+                            type="text"
+                            aria-label="Venue"
+                            placeholder="Venue"
+                            value={venue}
+                            onChange={e => setVenue(e.target.value)}
+                        />
+
+                    </div>
+
+                    <div className="compact-filter-actions flex gap-2">
+
+                        <button
+                            type="button"
+                            className={`advanced-filter-button ${
+                                showAdvancedFilters ||
+                                activeFilterCount > 0
+                                    ? "active"
+                                    : ""
+                            }`}
+                            aria-expanded={showAdvancedFilters}
+                            aria-controls="advanced-filters"
+                            onClick={() =>
+                                setShowAdvancedFilters(previous => !previous)
+                            }
+                        >
+
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M4 7h16M4 17h16" />
+                                <circle cx="9" cy="7" r="2" />
+                                <circle cx="15" cy="17" r="2" />
+                            </svg>
+
+                            Filters
+
+                            {activeFilterCount > 0 && (
+
+                                <span className="active-filter-count">
+                                    {activeFilterCount}
+                                </span>
+
+                            )}
+
+                            <span className={`filter-chevron ${
+                                showAdvancedFilters ? "expanded" : ""
+                            }`}>
+                                ▾
+                            </span>
+
+                        </button>
+
+                        <button
+                            type="submit"
+                            className="search-button"
+                        >
+                            Search
+                        </button>
+
+                        <button
+                            type="button"
+                            className="compact-reset-button"
+                            onClick={clearFilters}
+                            title="Reset all filters"
+                            aria-label="Reset all filters"
+                        >
+                            ↻
+                        </button>
+
+                    </div>
 
                 </div>
 
-                <div className="filter-field">
+                {showAdvancedFilters && (
 
-                    <label htmlFor="category-filter">
-                        Category
-                    </label>
-
-                    <input
-                        id="category-filter"
-                        type="text"
-                        placeholder="All categories"
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                    />
-
-                </div>
-
-                <div className="filter-field">
-
-                    <label htmlFor="venue-filter">
-                        Venue
-                    </label>
-
-                    <input
-                        id="venue-filter"
-                        type="text"
-                        placeholder="Search location..."
-                        value={venue}
-                        onChange={(e) => setVenue(e.target.value)}
-                    />
-
-                </div>
-
-                <div className="filter-field">
-
-                    <label htmlFor="start-date-filter">
-                        From Date
-                    </label>
-
-                    <input
-                        id="start-date-filter"
-                        type="date"
-                        value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
-                    />
-
-                </div>
-
-                <div className="filter-field">
-
-                    <label htmlFor="end-date-filter">
-                        To Date
-                    </label>
-
-                    <input
-                        id="end-date-filter"
-                        type="date"
-                        value={endDate}
-                        onChange={(e) => setEndDate(e.target.value)}
-                    />
-
-                </div>
-
-                <div className="filter-field">
-
-                    <label htmlFor="min-price-filter">
-                        Min Price (₹)
-                    </label>
-
-                    <input
-                        id="min-price-filter"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        placeholder="0"
-                        value={minPrice}
-                        onChange={(e) => setMinPrice(e.target.value)}
-                    />
-
-                </div>
-
-                <div className="filter-field">
-
-                    <label htmlFor="max-price-filter">
-                        Max Price (₹)
-                    </label>
-
-                    <input
-                        id="max-price-filter"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        placeholder="Any price"
-                        value={maxPrice}
-                        onChange={(e) => setMaxPrice(e.target.value)}
-                    />
-
-                </div>
-
-                <div className="filter-actions">
-
-                    <button
-                        type="submit"
-                        className="search-button"
+                    <div
+                        id="advanced-filters"
+                        className="advanced-filter-panel"
                     >
-                        Search
-                    </button>
 
-                    <button
-                        type="button"
-                        className="clear-button"
-                        onClick={clearFilters}
-                    >
-                        Reset
-                    </button>
+                        <div className="advanced-filter-heading">
 
-                </div>
+                            <h3>Advanced Filters</h3>
+
+                            <p>
+                                Narrow your search by date and ticket price.
+                            </p>
+
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+
+                            <div className="filter-field">
+
+                                <label htmlFor="start-date-filter">
+                                    From Date
+                                </label>
+
+                                <input
+                                    id="start-date-filter"
+                                    type="date"
+                                    value={startDate}
+                                    onChange={e =>
+                                        setStartDate(e.target.value)
+                                    }
+                                />
+
+                            </div>
+
+                            <div className="filter-field">
+
+                                <label htmlFor="end-date-filter">
+                                    To Date
+                                </label>
+
+                                <input
+                                    id="end-date-filter"
+                                    type="date"
+                                    value={endDate}
+                                    onChange={e =>
+                                        setEndDate(e.target.value)
+                                    }
+                                />
+
+                            </div>
+
+                            <div className="filter-field">
+
+                                <label htmlFor="min-price-filter">
+                                    Min Price (₹)
+                                </label>
+
+                                <input
+                                    id="min-price-filter"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="0"
+                                    value={minPrice}
+                                    onChange={e =>
+                                        setMinPrice(e.target.value)
+                                    }
+                                />
+
+                            </div>
+
+                            <div className="filter-field">
+
+                                <label htmlFor="max-price-filter">
+                                    Max Price (₹)
+                                </label>
+
+                                <input
+                                    id="max-price-filter"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="Any price"
+                                    value={maxPrice}
+                                    onChange={e =>
+                                        setMaxPrice(e.target.value)
+                                    }
+                                />
+
+                            </div>
+
+                        </div>
+
+                        <div className="advanced-filter-footer flex justify-end gap-2">
+
+                            <button
+                                type="button"
+                                className="clear-button"
+                                onClick={clearFilters}
+                            >
+                                Reset All
+                            </button>
+
+                            <button
+                                type="submit"
+                                className="search-button"
+                            >
+                                Apply Filters
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                )}
 
                 {filterError && (
 
@@ -370,9 +513,11 @@ export default function Events() {
                     </div>
 
                     {!loading && !error && (
+
                         <span className="event-count">
                             {events.length} events found
                         </span>
+
                     )}
 
                 </div>
@@ -398,7 +543,7 @@ export default function Events() {
                         <button
                             className="search-button"
                             onClick={() =>
-                                setRefreshKey((previous) => previous + 1)
+                                setRefreshKey(previous => previous + 1)
                             }
                         >
                             Try Again
@@ -431,7 +576,7 @@ export default function Events() {
 
                     <div className="events-grid">
 
-                        {events.map((event) => (
+                        {events.map(event => (
 
                             <EventCard
                                 key={event._id}
@@ -442,6 +587,7 @@ export default function Events() {
                         ))}
 
                     </div>
+
                 )}
 
             </section>
