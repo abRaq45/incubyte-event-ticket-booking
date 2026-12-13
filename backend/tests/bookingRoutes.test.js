@@ -346,4 +346,146 @@ describe("Booking REST APIs", () => {
 
         expect(response.status).toBe(401);
     });
+
+    // Assessment-specific endpoint tests
+
+    test("should book tickets using the required event endpoint", async () => {
+
+        const findMock = jest.spyOn(Event, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(
+                    createEventData()
+                )
+            });
+
+        const updateMock = jest.spyOn(Event, "findOneAndUpdate")
+            .mockResolvedValue({
+                ...createEventData(),
+                availableSeats: 98
+            });
+
+        jest.spyOn(Booking, "create")
+            .mockResolvedValue([
+                createBookingData()
+            ]);
+
+        const response = await request(app)
+            .post(`/api/events/${eventId}/book`)
+            .set("Authorization", `Bearer ${userToken}`)
+            .send({
+                tickets: 2
+            });
+
+        expect(response.status).toBe(201);
+        expect(response.body.booking.quantity).toBe(2);
+        expect(response.body.booking.totalPrice).toBe(1000);
+
+        expect(findMock).toHaveBeenCalledWith(eventId);
+
+        expect(updateMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                _id: eventId
+            }),
+            {
+                $inc: {
+                    availableSeats: -2
+                }
+            },
+            expect.objectContaining({
+                session
+            })
+        );
+    });
+
+    test("should return own bookings using the required endpoint", async () => {
+
+        const findMock = jest.spyOn(Booking, "find")
+            .mockReturnValue({
+                populate: jest.fn().mockReturnValue({
+                    sort: jest.fn().mockResolvedValue([
+                        createBookingData()
+                    ])
+                })
+            });
+
+        const response = await request(app)
+            .get("/api/bookings/me")
+            .set("Authorization", `Bearer ${userToken}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.bookings).toHaveLength(1);
+        expect(findMock).toHaveBeenCalledWith({ userId });
+    });
+
+    test("should require authentication for the me endpoint", async () => {
+
+        const response = await request(app)
+            .get("/api/bookings/me");
+
+        expect(response.status).toBe(401);
+    });
+
+    test("should cancel a booking using the required POST endpoint", async () => {
+
+        jest.spyOn(Booking, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(
+                    createBookingData()
+                )
+            });
+
+        jest.spyOn(Event, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue(
+                    createEventData()
+                )
+            });
+
+        jest.spyOn(Booking, "findOneAndUpdate")
+            .mockResolvedValue({
+                ...createBookingData(),
+                status: "CANCELLED"
+            });
+
+        const updateMock = jest.spyOn(Event, "findOneAndUpdate")
+            .mockResolvedValue(createEventData());
+
+        const response = await request(app)
+            .post(`/api/bookings/${bookingId}/cancel`)
+            .set("Authorization", `Bearer ${userToken}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.booking.status).toBe("CANCELLED");
+
+        expect(updateMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                _id: eventId
+            }),
+            {
+                $inc: {
+                    availableSeats: 2
+                }
+            },
+            expect.objectContaining({
+                session
+            })
+        );
+    });
+
+    test("should prevent cancelling another user's booking through POST", async () => {
+
+        jest.spyOn(Booking, "findById")
+            .mockReturnValue({
+                session: jest.fn().mockResolvedValue({
+                    ...createBookingData(),
+                    userId: adminId
+                })
+            });
+
+        const response = await request(app)
+            .post(`/api/bookings/${bookingId}/cancel`)
+            .set("Authorization", `Bearer ${userToken}`);
+
+        expect(response.status).toBe(403);
+    });
 });
