@@ -9,7 +9,9 @@ const sampleEvent = {
     name: "Music Concert",
     venue: "Pune Convention Centre",
     category: "Music",
-    dateTime: "2027-01-20T18:00:00+05:30",
+    dateTime: new Date(
+        Date.now() + 24 * 60 * 60 * 1000
+    ).toISOString(),
     ticketPrice: 500,
     availableSeats: 100,
     imageUrl: "https://example.com/concert.jpg"
@@ -110,5 +112,65 @@ describe("EventCard Component", () => {
             "src",
             sampleEvent.imageUrl
         );
+    });
+
+    it("should disable booking when event has already started", async () => {
+
+        const onBook = vi.fn();
+        const user = userEvent.setup();
+
+        const startedEvent = {
+            ...sampleEvent,
+            dateTime: new Date(
+                Date.now() - 60 * 60 * 1000
+            ).toISOString()
+        };
+
+        render(
+            <EventCard
+                event={startedEvent}
+                onBook={onBook}
+            />
+        );
+
+        const bookingButton = screen.getByRole("button", {
+            name: "Event Started"
+        });
+
+        expect(bookingButton).toBeDisabled();
+
+        expect(
+            screen.getByText("Booking Closed")
+        ).toBeInTheDocument();
+
+        await user.click(bookingButton);
+
+        expect(onBook).not.toHaveBeenCalled();
+    });
+
+    it("should not call booking handler when event is sold out", async () => {
+
+        const onBook = vi.fn();
+        const user = userEvent.setup();
+
+        const soldOutEvent = {
+            ...sampleEvent,
+            availableSeats: 0
+        };
+
+        render(
+            <EventCard
+                event={soldOutEvent}
+                onBook={onBook}
+            />
+        );
+
+        const bookingButton = screen.getByRole("button", {
+            name: "Sold Out"
+        });
+
+        await user.click(bookingButton);
+
+        expect(onBook).not.toHaveBeenCalled();
     });
 });

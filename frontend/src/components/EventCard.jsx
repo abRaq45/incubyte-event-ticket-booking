@@ -1,13 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "../styles/events.css";
 
 export default function EventCard({ event, onBook }) {
 
     const [failedImage, setFailedImage] = useState(null);
 
+    const [currentTime, setCurrentTime] = useState(Date.now);
+
     const eventDate = new Date(event.dateTime);
 
     const isSoldOut = event.availableSeats <= 0;
+
+    const hasStarted = eventDate.getTime() <= currentTime;
+
+    const isBookingDisabled = isSoldOut || hasStarted;
+
+    useEffect(() => {
+
+        const interval = setInterval(() => {
+            setCurrentTime(Date.now());
+        }, 1000);
+
+        return () => clearInterval(interval);
+
+    }, []);
 
     const categoryIcons = {
         music: "🎵",
@@ -20,6 +36,21 @@ export default function EventCard({ event, onBook }) {
 
     const categoryIcon =
         categoryIcons[event.category?.toLowerCase()] || "🎟";
+
+    const bookingButtonText = hasStarted
+        ? "Event Started"
+        : isSoldOut
+            ? "Sold Out"
+            : "Book Tickets";
+
+    function handleBooking() {
+
+        if (isBookingDisabled) {
+            return;
+        }
+
+        onBook(event);
+    }
 
     return (
         <article className="event-card">
@@ -44,9 +75,9 @@ export default function EventCard({ event, onBook }) {
                     {event.category}
                 </span>
 
-                {isSoldOut && (
+                {isBookingDisabled && (
                     <span className="sold-out-badge">
-                        Sold Out
+                        {bookingButtonText}
                     </span>
                 )}
 
@@ -95,23 +126,26 @@ export default function EventCard({ event, onBook }) {
 
                     <span className={
                         `seat-count ${
-                            isSoldOut ? "no-seats" : ""
+                            isBookingDisabled ? "no-seats" : ""
                         }`
                     }>
-                        {isSoldOut
-                            ? "Unavailable"
-                            : `${event.availableSeats} seats left`
+                        {hasStarted
+                            ? "Booking Closed"
+                            : isSoldOut
+                                ? "Unavailable"
+                                : `${event.availableSeats} seats left`
                         }
                     </span>
 
                 </div>
 
                 <button
+                    type="button"
                     className="book-button"
-                    disabled={isSoldOut}
-                    onClick={() => onBook(event)}
+                    disabled={isBookingDisabled}
+                    onClick={handleBooking}
                 >
-                    {isSoldOut ? "Sold Out" : "Book Tickets"}
+                    {bookingButtonText}
                 </button>
 
             </div>
